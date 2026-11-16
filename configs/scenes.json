@@ -1,0 +1,51 @@
+{
+  "_comment": "Scene = source prompt + the edit applied in the next turn. chunks: noun phrases of the source prompt ('|'-separated) for the cross-attention pass of the cache build. object: what GroundingDINO + SAM2 should mask (the thing the edit replaces).",
+  "profiles": {
+    "long161": {
+      "_comment": "10.06 s at 16 fps: 161 frames, 480x832 -> latent grid 41x30x52 = 63,960 tokens",
+      "frames": 161, "steps": 30, "grid": "41,30,52",
+      "quant": "tdelta:int4_g64h,delta:int4_g64h",
+      "build_min_free_gb": 60, "reuse_min_free_gb": 70,
+      "env": {"VRC_QUANT_LCHUNK": "3"}
+    }
+  },
+  "variants": {
+    "gd3":  {"_comment": "base reuse + from-scratch reference", "args": ["--time_full", "1"]},
+    "kb2e": {"_comment": "+ key bias 2 on early steps",          "args": ["--time_full", "0", "--key_bias", "2", "--key_bias_steps", "0-5"]},
+    "mag":  {"_comment": "+ MagCache step skipping",             "args": ["--time_full", "0", "--magcache", "0.06"]}
+  },
+  "scenes": {
+    "lake161":   {"prompt": "A white sailboat gliding across a calm mountain lake, aerial drone shot",
+                  "chunks": "A white sailboat|a calm mountain lake",
+                  "edit":   "A red speedboat racing across a calm mountain lake, aerial drone shot",
+                  "object": "a white sailboat"},
+    "beach161":  {"prompt": "A golden retriever running along a sandy beach at sunset, tracking shot",
+                  "chunks": "A golden retriever|a sandy beach|sunset",
+                  "edit":   "A white horse running along a sandy beach at sunset, tracking shot",
+                  "object": "a golden retriever"},
+    "street161": {"prompt": "A woman in a red coat walking through a crowded city street at night, neon lights",
+                  "chunks": "A woman in a red coat|a crowded city street|night|neon lights",
+                  "edit":   "A man in a black suit walking through a crowded city street at night, neon lights",
+                  "object": "a woman in a red coat"},
+    "surf161":   {"prompt": "A surfer riding a huge breaking ocean wave, water spray flying, fast tracking drone shot",
+                  "chunks": "A surfer|a huge breaking ocean wave|water spray",
+                  "edit":   "A jet ski rider riding a huge breaking ocean wave, water spray flying, fast tracking drone shot",
+                  "object": "a surfer"},
+    "moto161":   {"prompt": "A motocross rider racing along a muddy forest trail, mud splashing, trees rushing past, fast camera follow",
+                  "chunks": "A motocross rider|a muddy forest trail|mud|trees",
+                  "edit":   "A mountain biker racing along a muddy forest trail, mud splashing, trees rushing past, fast camera follow",
+                  "object": "a motocross rider"},
+    "skate161":  {"prompt": "A skateboarder doing a jump trick in a crowded skate park, people cheering, handheld camera circling around",
+                  "chunks": "A skateboarder|a crowded skate park|people",
+                  "edit":   "A BMX rider doing a jump trick in a crowded skate park, people cheering, handheld camera circling around",
+                  "object": "a skateboarder"},
+    "car161":    {"prompt": "A red sports car drifting around a corner on a mountain road, tire smoke, close tracking shot",
+                  "chunks": "A red sports car|a mountain road|tire smoke",
+                  "edit":   "A yellow sports car drifting around a corner on a mountain road, tire smoke, close tracking shot",
+                  "object": "a red sports car"},
+    "horse161":  {"prompt": "A brown horse galloping across a grassy field, dust kicking up, close side tracking shot",
+                  "chunks": "A brown horse|a grassy field|dust",
+                  "edit":   "A zebra galloping across a grassy field, dust kicking up, close side tracking shot",
+                  "object": "a brown horse"}
+  }
+}

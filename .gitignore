@@ -1,0 +1,25 @@
+# environments, third-party code, generated data
+.venv/
+external/
+caches/
+outputs/
+logs/
+_attic/
+__pycache__/
+.pytest_cache/
+*.pyc
+.ruff_cache/
+
+# machine-specific run policy
+scripts/local.env
+
+# private research notes (kept locally, not published)
+PLAN.md
+GOALS.md
+NOVELTY.md
+CACHE_LEDGER.md
+REPORT_*.md
+docs/
+scripts/archive/
+scripts/analysis/md2html.py
+

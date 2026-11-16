@@ -1,0 +1,16 @@
+# Versions the results in PLAN.md were produced with (Python 3.11, CUDA GPU with >= 60 GB for the 161-frame runs).
+torch==2.11.0
+diffusers==0.41.0
+transformers==5.22.1      # also provides GroundingDINO and SAM2 (Sam2VideoModel) for the automatic masks
+accelerate==1.15.0
+safetensors==0.8.0
+sentencepiece==0.2.2
+ftfy==6.3.1
+numpy==2.4.6
+scipy==1.17.1
+pillow==13.0.0
+opencv-python-headless==5.0.0.93
+imageio==2.38.1
+imageio-ffmpeg==0.8.0
+lpips==0.1.4
+pytest==9.2.0             # tests only
