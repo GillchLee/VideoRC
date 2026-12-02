@@ -72,6 +72,12 @@ sess = proc.init_video_session(video=[fr[i] for i in sel], inference_device=a.de
 for f, bxs in boxes_per_frame.items():
     for j, b in enumerate(bxs):
         proc.add_inputs_to_inference_session(inference_session=sess, frame_idx=near[f], obj_ids=j + 1, original_size=(H, W), input_boxes=[[b]])
+    if bxs:
+        # Run this frame now so its boxes become a conditioning frame. Sam2VideoModel clears an object's
+        # "new inputs" flag at the first prompted frame it processes, so boxes on later frames that were only
+        # added (not run) are ignored by propagate_in_video_iterator (checked with transformers 5.22.1).
+        with torch.no_grad():
+            model(inference_session=sess, frame_idx=near[f])
 msel = np.zeros((len(sel), H, W), dtype=bool)
 with torch.no_grad():
     for out in model.propagate_in_video_iterator(sess, start_frame_idx=0):
