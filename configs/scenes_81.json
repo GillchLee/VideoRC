@@ -1,0 +1,273 @@
+{
+  "_comment": "30 prompts (6 categories x 5) at 81 frames, 2026-11-22. Variants: s0 = fixed mask + gd3 (also generates the from-scratch edit 'full'); s1 = s0 + size-gated early pull-back damping; s2 = s0 + size-gated early pull-back damping + object-size dilation (experiments/stages_20261121/RESULTS.md, vrc/adaptive.py). Object size classes A-D are a guess; analysis uses the measured size.",
+  "profiles": {
+    "short81": {
+      "_comment": "5.06 s at 16 fps: 81 frames, 480x832 -> latent grid 21x30x52 = 32,760 tokens (Wan2.1 default length); skip_pass_a: the build runs one generation (no cross-attn regions; every token is recorded anyway)",
+      "frames": 81,
+      "steps": 30,
+      "grid": "21,30,52",
+      "quant": "tdelta:int4_g64h,delta:int4_g64h",
+      "build_min_free_gb": 40,
+      "reuse_min_free_gb": 50,
+      "mask_device": "cuda",
+      "skip_pass_a": 1,
+      "env": {
+        "VRC_QUANT_LCHUNK": "3"
+      }
+    }
+  },
+  "variants": {
+    "s0": {
+      "_comment": "fixed mask, dilate 2, from-scratch reference",
+      "args": [
+        "--time_full",
+        "1"
+      ]
+    },
+    "s1": {
+      "_comment": "s0 + key_bias 2 @0-2 if object >= 300 tokens/frame (dilate 2)",
+      "args": [
+        "--time_full",
+        "0"
+      ],
+      "gate": {
+        "min_tokens": 300,
+        "args": [
+          "--key_bias",
+          "2",
+          "--key_bias_steps",
+          "0-2"
+        ]
+      }
+    },
+    "s2": {
+      "_comment": "+ key_bias 2 @0-2 if object >= 300 tokens/frame, + dilate clip(round(0.2*sqrt(A)),2,6)",
+      "args": [
+        "--time_full",
+        "0"
+      ],
+      "dilate": "adaptive",
+      "gate": {
+        "min_tokens": 300,
+        "args": [
+          "--key_bias",
+          "2",
+          "--key_bias_steps",
+          "0-2"
+        ]
+      }
+    }
+  },
+  "scenes": {
+    "a1_81": {
+      "prompt": "A red kite flying high over a green hill, blue sky, wide shot",
+      "chunks": "A red kite|a green hill|blue sky",
+      "edit": "A yellow kite flying high over a green hill, blue sky, wide shot",
+      "object": "a red kite",
+      "category": "A: small object, colour change"
+    },
+    "a2_81": {
+      "prompt": "A small white sailboat on a wide calm sea at sunset, aerial drone shot",
+      "chunks": "A small white sailboat|a wide calm sea|sunset",
+      "edit": "A small red sailboat on a wide calm sea at sunset, aerial drone shot",
+      "object": "a small white sailboat",
+      "category": "A: small object, colour change"
+    },
+    "a3_81": {
+      "prompt": "A blue butterfly fluttering among pink flowers in a garden, close-up",
+      "chunks": "A blue butterfly|pink flowers|a garden",
+      "edit": "An orange butterfly fluttering among pink flowers in a garden, close-up",
+      "object": "a blue butterfly",
+      "category": "A: small object, colour change"
+    },
+    "a4_81": {
+      "prompt": "A yellow taxi driving along a long bridge over a river, aerial drone shot",
+      "chunks": "A yellow taxi|a long bridge|a river",
+      "edit": "A green taxi driving along a long bridge over a river, aerial drone shot",
+      "object": "a yellow taxi",
+      "category": "A: small object, colour change"
+    },
+    "a5_81": {
+      "prompt": "A white hot air balloon drifting over a desert canyon, wide shot",
+      "chunks": "A white hot air balloon|a desert canyon",
+      "edit": "A rainbow-striped hot air balloon drifting over a desert canyon, wide shot",
+      "object": "a white hot air balloon",
+      "category": "A: small object, colour change"
+    },
+    "b1_81": {
+      "prompt": "A seagull gliding over ocean waves, slow tracking shot",
+      "chunks": "A seagull|ocean waves",
+      "edit": "A paper airplane gliding over ocean waves, slow tracking shot",
+      "object": "a seagull",
+      "category": "B: small object, shape change"
+    },
+    "b2_81": {
+      "prompt": "A small brown rabbit hopping across a snowy field, wide shot",
+      "chunks": "A small brown rabbit|a snowy field",
+      "edit": "A small red fox hopping across a snowy field, wide shot",
+      "object": "a small brown rabbit",
+      "category": "B: small object, shape change"
+    },
+    "b3_81": {
+      "prompt": "A lone cyclist riding along a coastal road, aerial drone shot",
+      "chunks": "A lone cyclist|a coastal road",
+      "edit": "A lone horse rider riding along a coastal road, aerial drone shot",
+      "object": "a lone cyclist",
+      "category": "B: small object, shape change"
+    },
+    "b4_81": {
+      "prompt": "A small drone flying over a pine forest at dawn, wide shot",
+      "chunks": "A small drone|a pine forest|dawn",
+      "edit": "An owl flying over a pine forest at dawn, wide shot",
+      "object": "a small drone",
+      "category": "B: small object, shape change"
+    },
+    "b5_81": {
+      "prompt": "A sparrow perched on a fence post in the rain, close-up",
+      "chunks": "A sparrow|a fence post|the rain",
+      "edit": "A small green frog sitting on a fence post in the rain, close-up",
+      "object": "a sparrow",
+      "category": "B: small object, shape change"
+    },
+    "c1_81": {
+      "prompt": "A vintage blue car parked on a cobblestone street, close front view, slow push-in",
+      "chunks": "A vintage blue car|a cobblestone street",
+      "edit": "A vintage red car parked on a cobblestone street, close front view, slow push-in",
+      "object": "a vintage blue car",
+      "category": "C: large object, colour/material change"
+    },
+    "c2_81": {
+      "prompt": "A large orange cat sleeping on a sofa by the window, close-up",
+      "chunks": "A large orange cat|a sofa|the window",
+      "edit": "A large black cat sleeping on a sofa by the window, close-up",
+      "object": "a large orange cat",
+      "category": "C: large object, colour/material change"
+    },
+    "c3_81": {
+      "prompt": "A white wooden house with a red roof on a hillside, slow drone orbit",
+      "chunks": "A white wooden house|a red roof|a hillside",
+      "edit": "A blue wooden house with a yellow roof on a hillside, slow drone orbit",
+      "object": "a white wooden house",
+      "category": "C: large object, colour/material change"
+    },
+    "c4_81": {
+      "prompt": "A giant green oak tree in the middle of a meadow, leaves moving in the wind, wide shot",
+      "chunks": "A giant green oak tree|a meadow|leaves",
+      "edit": "A giant autumn oak tree with red leaves in the middle of a meadow, leaves moving in the wind, wide shot",
+      "object": "a giant green oak tree",
+      "category": "C: large object, colour/material change"
+    },
+    "c5_81": {
+      "prompt": "A brown leather armchair in a cozy living room, slow pan",
+      "chunks": "A brown leather armchair|a cozy living room",
+      "edit": "A pink velvet armchair in a cozy living room, slow pan",
+      "object": "a brown leather armchair",
+      "category": "C: large object, colour/material change"
+    },
+    "d1_81": {
+      "prompt": "A steam locomotive crossing a stone bridge, side tracking shot",
+      "chunks": "A steam locomotive|a stone bridge",
+      "edit": "A modern high-speed train crossing a stone bridge, side tracking shot",
+      "object": "a steam locomotive",
+      "category": "D: large object, shape change"
+    },
+    "d2_81": {
+      "prompt": "A large teddy bear sitting on a bed, close-up, slow push-in",
+      "chunks": "A large teddy bear|a bed",
+      "edit": "A large stuffed dinosaur toy sitting on a bed, close-up, slow push-in",
+      "object": "a large teddy bear",
+      "category": "D: large object, shape change"
+    },
+    "d3_81": {
+      "prompt": "A grand piano on an empty stage under a spotlight, slow orbit",
+      "chunks": "A grand piano|an empty stage|a spotlight",
+      "edit": "A golden harp on an empty stage under a spotlight, slow orbit",
+      "object": "a grand piano",
+      "category": "D: large object, shape change"
+    },
+    "d4_81": {
+      "prompt": "A big wooden sailing ship in a stormy sea, wide shot",
+      "chunks": "A big wooden sailing ship|a stormy sea",
+      "edit": "A giant sea turtle swimming in a stormy sea, wide shot",
+      "object": "a big wooden sailing ship",
+      "category": "D: large object, shape change"
+    },
+    "d5_81": {
+      "prompt": "An elephant walking across a savanna at sunset, close side tracking shot",
+      "chunks": "An elephant|a savanna|sunset",
+      "edit": "A giraffe walking across a savanna at sunset, close side tracking shot",
+      "object": "an elephant",
+      "category": "D: large object, shape change"
+    },
+    "e1_81": {
+      "prompt": "A woman in a yellow raincoat walking down a rainy street, front tracking shot",
+      "chunks": "A woman in a yellow raincoat|a rainy street",
+      "edit": "A woman in a red raincoat walking down a rainy street, front tracking shot",
+      "object": "a woman in a yellow raincoat",
+      "category": "E: person in the scene"
+    },
+    "e2_81": {
+      "prompt": "A man in a white t-shirt jogging in a park in the morning, side tracking shot",
+      "chunks": "A man in a white t-shirt|a park",
+      "edit": "A man in a blue hoodie jogging in a park in the morning, side tracking shot",
+      "object": "a man in a white t-shirt",
+      "category": "E: person in the scene"
+    },
+    "e3_81": {
+      "prompt": "A chef in a white uniform chopping vegetables in a kitchen, medium shot",
+      "chunks": "A chef in a white uniform|vegetables|a kitchen",
+      "edit": "A chef in a black uniform chopping vegetables in a kitchen, medium shot",
+      "object": "a chef in a white uniform",
+      "category": "E: person in the scene"
+    },
+    "e4_81": {
+      "prompt": "An old man reading a newspaper on a park bench, medium shot",
+      "chunks": "An old man|a newspaper|a park bench",
+      "edit": "An old man reading a book on a park bench, medium shot",
+      "object": "a newspaper",
+      "category": "E: person in the scene"
+    },
+    "e5_81": {
+      "prompt": "A girl holding a red umbrella on a city sidewalk at night, neon lights",
+      "chunks": "A girl|a red umbrella|a city sidewalk|neon lights",
+      "edit": "A girl holding a transparent umbrella on a city sidewalk at night, neon lights",
+      "object": "a red umbrella",
+      "category": "E: person in the scene"
+    },
+    "f1_81": {
+      "prompt": "A red motorcycle racing along a desert highway, fast tracking shot",
+      "chunks": "A red motorcycle|a desert highway",
+      "edit": "A black motorcycle racing along a desert highway, fast tracking shot",
+      "object": "a red motorcycle",
+      "category": "F: fast motion / orbit camera"
+    },
+    "f2_81": {
+      "prompt": "A white horse galloping along a beach at sunrise, fast side tracking shot",
+      "chunks": "A white horse|a beach|sunrise",
+      "edit": "A black horse galloping along a beach at sunrise, fast side tracking shot",
+      "object": "a white horse",
+      "category": "F: fast motion / orbit camera"
+    },
+    "f3_81": {
+      "prompt": "A skier carving down a snowy mountain slope, snow spraying, fast follow shot",
+      "chunks": "A skier|a snowy mountain slope|snow",
+      "edit": "A snowboarder carving down a snowy mountain slope, snow spraying, fast follow shot",
+      "object": "a skier",
+      "category": "F: fast motion / orbit camera"
+    },
+    "f4_81": {
+      "prompt": "A dancer in a red dress spinning on a rooftop at sunset, camera orbiting around her",
+      "chunks": "A dancer in a red dress|a rooftop|sunset",
+      "edit": "A silver robot spinning on a rooftop at sunset, camera orbiting around her",
+      "object": "a dancer in a red dress",
+      "category": "F: fast motion / orbit camera"
+    },
+    "f5_81": {
+      "prompt": "A vintage motorcycle displayed in a white studio, camera slowly orbiting around it",
+      "chunks": "A vintage motorcycle|a white studio",
+      "edit": "A vintage bicycle displayed in a white studio, camera slowly orbiting around it",
+      "object": "a vintage motorcycle",
+      "category": "F: fast motion / orbit camera"
+    }
+  }
+}

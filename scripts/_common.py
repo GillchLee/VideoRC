@@ -5,6 +5,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+# Output / cache roots. Default <ROOT>/outputs and <ROOT>/caches; VRC_OUTPUTS / VRC_CACHES move them (e.g. a separate
+# experiment folder, or caches on a larger disk). Unset = the old behaviour.
+OUTPUTS = os.environ.get("VRC_OUTPUTS") or os.path.join(ROOT, "outputs")
+CACHES = os.environ.get("VRC_CACHES") or os.path.join(ROOT, "caches")
 from vrc import gpu  # noqa: E402
 
 
@@ -34,6 +38,6 @@ def setup(args):
     cfg = GenConfig(height=args.height, width=args.width, num_frames=args.frames, steps=args.steps,
                     guidance=args.guidance, seed=args.seed, flow_shift=args.flow_shift, model=args.model,
                     cfg_steps=args.cfg_steps, ext_from=args.ext_from)
-    out_dir = os.path.join(ROOT, "outputs", args.tag)
+    out_dir = os.path.join(OUTPUTS, args.tag)
     os.makedirs(out_dir, exist_ok=True)
     return cfg, out_dir

@@ -6,7 +6,7 @@ remaining active tokens are recomputed. Writes outputs/<tag>/{reuse.mp4, reuse_m
 """
 import os
 
-from _common import ROOT, base_parser, setup
+from _common import ROOT, CACHES, OUTPUTS, base_parser, setup
 
 
 def build_parser():
@@ -68,7 +68,7 @@ def main():
 
     # ---- caches -> one merged cache (rows in ascending token order) ----
     merged = load_and_merge(args.caches, cfg, L, C, exclude_near=args.exclude_near, quant=args.quant, resident=args.cache_resident,
-                            use_uncond=args.use_uncond_cache, merged_dir=os.path.join(ROOT, "caches", "_merged"), tag=args.tag)
+                            use_uncond=args.use_uncond_cache, merged_dir=os.path.join(CACHES, "_merged"), tag=args.tag)
     ridx, K, has_uncond = merged.indices, merged.K, merged.has_uncond
 
     negative = (cfg.negative + ", " + args.negative_extra) if args.negative_extra else cfg.negative
@@ -94,7 +94,7 @@ def main():
                               quant_gpu_gb=args.quant_gpu_gb, resident=args.cache_resident)
     recorder = None
     if args.record_out:
-        recorder = TurnRecorder(state, os.path.join(ROOT, "caches", args.record_out), (cfg.steps, L, C), N,
+        recorder = TurnRecorder(state, os.path.join(CACHES, args.record_out), (cfg.steps, L, C), N,
                                 scope=args.record_scope, resident=args.record_resident, uncond=has_uncond)
     if args.magcache > 0:
         enable_magcache(pipe, cfg, args.magcache, args.magcache_K)
@@ -102,9 +102,10 @@ def main():
     latents, gen_s = generate_latents(pipe, cfg, pe, ne)
     if args.magcache > 0:
         pipe.transformer.disable_cache()
-    t_d = time.time(); frames = decode_latents(pipe, latents); dec_s = time.time() - t_d
     state.check_calls(cfg.steps, state.do_cfg, cfg.cfg_step_set())
 
+    # Save this turn's record BEFORE decoding: a large pinned record buffer left in RAM during the VAE decode slowed the
+    # decode to tens of minutes on a loaded host (2026-11-29). The timed generation (gen_s) is already done here.
     if recorder is not None:
         recorder.stop()
         tokens = int(recorder.indices.numel())
@@ -117,6 +118,7 @@ def main():
         report["record_out"] = dict(scope=args.record_scope, resident=args.record_resident, tokens=tokens, check=check)
         report["record_out"].update(recorder.save(args.prompt, meta, fp16=bool(args.record_fp16), quant=args.record_quant))
         print("[record]", report["record_out"])
+    t_d = time.time(); frames = decode_latents(pipe, latents); dec_s = time.time() - t_d
 
     report["ridx"] = ridx.tolist()
     providers = [state.cache] + ([state.cache_uncond] if state.cache_uncond else [])
@@ -136,7 +138,7 @@ def main():
     print("[reuse]", report["reuse"])
 
     # ---- evaluation ----
-    ref_path = os.path.join(ROOT, "outputs", args.ref_tag, args.ref_file + ".npz") if args.ref_tag else None
+    ref_path = os.path.join(OUTPUTS, args.ref_tag, args.ref_file + ".npz") if args.ref_tag else None
     report.update(evaluate(frames, frames_full, ridx, cfg, out_dir, prompt=args.prompt, ref_path=ref_path,
                            lpips=bool(args.lpips), clip=bool(args.clip)))
     save_json(report, os.path.join(out_dir, "reuse_report.json"))
