@@ -1,0 +1,434 @@
+{
+  "_comment": "Multi-turn (4 turns) creative scenes, 2026-11-23. Each turn replaces `object` (detected in the previous turn's video) by `target`; `prompt` is cumulative. 5 axes x 3 scenes.",
+  "profile": {
+    "frames": 81,
+    "steps": 30,
+    "grid": "21,30,52",
+    "quant": "tdelta:int4_g64h,delta:int4_g64h",
+    "dilate": 2,
+    "gate": {
+      "min_tokens": 300,
+      "args": [
+        "--key_bias",
+        "2",
+        "--key_bias_steps",
+        "0-2"
+      ]
+    },
+    "record_quant": "tdelta:int4_g64h,delta:int4_g64h",
+    "env": {
+      "VRC_QUANT_LCHUNK": "3"
+    },
+    "record_resident": "file",
+    "_record_resident": "2026-11-24: 'ram' (pinned) failed for large records and stalled the process; 'file' = unlinked buffer next to the record on VRC_CACHES"
+  },
+  "scenes": {
+    "m1_wizard": {
+      "axis": "M: different objects, one per turn",
+      "prompt": "A glowing crystal ball, an open spell book and a brass owl statue on a wizard's wooden desk, candles flickering, slow push-in",
+      "chunks": "a glowing crystal ball",
+      "turns": [
+        {
+          "object": "a glowing crystal ball",
+          "target": "a glowing pumpkin lantern",
+          "prompt": "a glowing pumpkin lantern, an open spell book and a brass owl statue on a wizard's wooden desk, candles flickering, slow push-in"
+        },
+        {
+          "object": "an open spell book",
+          "target": "an open treasure map",
+          "prompt": "a glowing pumpkin lantern, an open treasure map and a brass owl statue on a wizard's wooden desk, candles flickering, slow push-in"
+        },
+        {
+          "object": "a brass owl statue",
+          "target": "a brass dragon statue",
+          "prompt": "a glowing pumpkin lantern, an open treasure map and a brass dragon statue on a wizard's wooden desk, candles flickering, slow push-in"
+        },
+        {
+          "object": "a wizard's wooden desk",
+          "target": "a mossy stone altar",
+          "prompt": "a glowing pumpkin lantern, an open treasure map and a brass dragon statue on a mossy stone altar, candles flickering, slow push-in"
+        }
+      ]
+    },
+    "m2_moonpicnic": {
+      "axis": "M: different objects, one per turn",
+      "prompt": "A picnic blanket on the moon with a red thermos, a basket of strawberries and a small toy rocket, Earth glowing in the black sky, static shot",
+      "chunks": "a red thermos",
+      "turns": [
+        {
+          "object": "a red thermos",
+          "target": "a silver teapot",
+          "prompt": "A picnic blanket on the moon with a silver teapot, a basket of strawberries and a small toy rocket, Earth glowing in the black sky, static shot"
+        },
+        {
+          "object": "a basket of strawberries",
+          "target": "a basket of glowing moon rocks",
+          "prompt": "A picnic blanket on the moon with a silver teapot, a basket of glowing moon rocks and a small toy rocket, Earth glowing in the black sky, static shot"
+        },
+        {
+          "object": "a small toy rocket",
+          "target": "a small toy robot",
+          "prompt": "A picnic blanket on the moon with a silver teapot, a basket of glowing moon rocks and a small toy robot, Earth glowing in the black sky, static shot"
+        },
+        {
+          "object": "earth",
+          "target": "saturn",
+          "prompt": "A picnic blanket on the moon with a silver teapot, a basket of glowing moon rocks and a small toy robot, Saturn glowing in the black sky, static shot"
+        }
+      ]
+    },
+    "m3_cafe": {
+      "axis": "M: different objects, one per turn",
+      "prompt": "A goldfish swimming in a fishbowl on a cafe table next to a slice of chocolate cake and a cup of cappuccino, cozy cafe, close-up",
+      "chunks": "A goldfish",
+      "turns": [
+        {
+          "object": "a goldfish",
+          "target": "a tiny blue jellyfish",
+          "prompt": "A tiny blue jellyfish swimming in a fishbowl on a cafe table next to a slice of chocolate cake and a cup of cappuccino, cozy cafe, close-up"
+        },
+        {
+          "object": "a slice of chocolate cake",
+          "target": "a slice of rainbow cake",
+          "prompt": "A tiny blue jellyfish swimming in a fishbowl on a cafe table next to a slice of rainbow cake and a cup of cappuccino, cozy cafe, close-up"
+        },
+        {
+          "object": "a cup of cappuccino",
+          "target": "a cup of matcha latte",
+          "prompt": "A tiny blue jellyfish swimming in a fishbowl on a cafe table next to a slice of rainbow cake and a cup of matcha latte, cozy cafe, close-up"
+        },
+        {
+          "object": "a cafe table",
+          "target": "a marble cafe table",
+          "prompt": "A tiny blue jellyfish swimming in a fishbowl on a marble cafe table next to a slice of rainbow cake and a cup of matcha latte, cozy cafe, close-up"
+        }
+      ]
+    },
+    "s1_throne": {
+      "axis": "S: the same object edited twice",
+      "prompt": "A fluffy corgi sitting on a red velvet cushion in a royal throne room, golden candlesticks, slow push-in",
+      "chunks": "A fluffy corgi",
+      "turns": [
+        {
+          "object": "a fluffy corgi",
+          "target": "a fluffy white cat",
+          "prompt": "A fluffy white cat sitting on a red velvet cushion in a royal throne room, golden candlesticks, slow push-in"
+        },
+        {
+          "object": "a red velvet cushion",
+          "target": "a blue velvet cushion",
+          "prompt": "A fluffy white cat sitting on a blue velvet cushion in a royal throne room, golden candlesticks, slow push-in"
+        },
+        {
+          "object": "a fluffy white cat",
+          "target": "a small red panda",
+          "prompt": "A small red panda sitting on a blue velvet cushion in a royal throne room, golden candlesticks, slow push-in"
+        },
+        {
+          "object": "golden candlesticks",
+          "target": "silver candlesticks",
+          "prompt": "A small red panda sitting on a blue velvet cushion in a royal throne room, silver candlesticks, slow push-in"
+        }
+      ]
+    },
+    "s2_foodtruck": {
+      "axis": "S: the same object edited twice",
+      "prompt": "A small vintage food truck parked at the far end of a long neon-lit street at night, a robot vendor waving from its window, steam rising, wide shot",
+      "chunks": "A small vintage food truck",
+      "turns": [
+        {
+          "object": "a small vintage food truck",
+          "target": "a small vintage ice cream truck",
+          "prompt": "A small vintage ice cream truck parked at the far end of a long neon-lit street at night, a robot vendor waving from its window, steam rising, wide shot"
+        },
+        {
+          "object": "a robot vendor",
+          "target": "a penguin vendor",
+          "prompt": "A small vintage ice cream truck parked at the far end of a long neon-lit street at night, a penguin vendor waving from its window, steam rising, wide shot"
+        },
+        {
+          "object": "a small vintage ice cream truck",
+          "target": "a small pink vintage ice cream truck",
+          "prompt": "A small pink vintage ice cream truck parked at the far end of a long neon-lit street at night, a penguin vendor waving from its window, steam rising, wide shot"
+        },
+        {
+          "object": "a penguin vendor",
+          "target": "a raccoon vendor",
+          "prompt": "A small pink vintage ice cream truck parked at the far end of a long neon-lit street at night, a raccoon vendor waving from its window, steam rising, wide shot"
+        }
+      ],
+      "_revised": "2026-11-24: object covered 70-80% of the frame in the first version (record buffer out of memory, frozen 8%); smaller object"
+    },
+    "s3_desert": {
+      "axis": "S: the same object edited twice",
+      "prompt": "A camel walking past a giant cactus in a desert at sunset, a hot air balloon in the sky, slow side tracking shot",
+      "chunks": "A camel",
+      "turns": [
+        {
+          "object": "a camel",
+          "target": "a llama",
+          "prompt": "A llama walking past a giant cactus in a desert at sunset, a hot air balloon in the sky, slow side tracking shot"
+        },
+        {
+          "object": "a giant cactus",
+          "target": "a giant crystal spire",
+          "prompt": "A llama walking past a giant crystal spire in a desert at sunset, a hot air balloon in the sky, slow side tracking shot"
+        },
+        {
+          "object": "a llama",
+          "target": "a robotic llama",
+          "prompt": "A robotic llama walking past a giant crystal spire in a desert at sunset, a hot air balloon in the sky, slow side tracking shot"
+        },
+        {
+          "object": "a hot air balloon",
+          "target": "a flying whale",
+          "prompt": "A robotic llama walking past a giant crystal spire in a desert at sunset, a flying whale in the sky, slow side tracking shot"
+        }
+      ]
+    },
+    "c1_macaron": {
+      "axis": "C: colour-only edits",
+      "prompt": "A tower of pink macarons next to a mint teapot and a yellow vase of tulips on a pastel kitchen counter, soft morning light, slow orbit",
+      "chunks": "pink macarons",
+      "turns": [
+        {
+          "object": "pink macarons",
+          "target": "lavender macarons",
+          "prompt": "A tower of lavender macarons next to a mint teapot and a yellow vase of tulips on a pastel kitchen counter, soft morning light, slow orbit"
+        },
+        {
+          "object": "a mint teapot",
+          "target": "a coral teapot",
+          "prompt": "A tower of lavender macarons next to a coral teapot and a yellow vase of tulips on a pastel kitchen counter, soft morning light, slow orbit"
+        },
+        {
+          "object": "a yellow vase",
+          "target": "a white vase",
+          "prompt": "A tower of lavender macarons next to a coral teapot and a white vase of tulips on a pastel kitchen counter, soft morning light, slow orbit"
+        },
+        {
+          "object": "lavender macarons",
+          "target": "golden macarons",
+          "prompt": "A tower of golden macarons next to a coral teapot and a white vase of tulips on a pastel kitchen counter, soft morning light, slow orbit"
+        }
+      ]
+    },
+    "c2_toyrace": {
+      "axis": "C: colour-only edits",
+      "prompt": "A red toy race car and a green toy dinosaur on a colorful play mat, toy blocks scattered around, low-angle close-up",
+      "chunks": "A red toy race car",
+      "turns": [
+        {
+          "object": "a red toy race car",
+          "target": "a blue toy race car",
+          "prompt": "A blue toy race car and a green toy dinosaur on a colorful play mat, toy blocks scattered around, low-angle close-up"
+        },
+        {
+          "object": "a green toy dinosaur",
+          "target": "a purple toy dinosaur",
+          "prompt": "A blue toy race car and a purple toy dinosaur on a colorful play mat, toy blocks scattered around, low-angle close-up"
+        },
+        {
+          "object": "a colorful play mat",
+          "target": "a black and white checkered play mat",
+          "prompt": "A blue toy race car and a purple toy dinosaur on a black and white checkered play mat, toy blocks scattered around, low-angle close-up"
+        },
+        {
+          "object": "a blue toy race car",
+          "target": "a gold toy race car",
+          "prompt": "A gold toy race car and a purple toy dinosaur on a black and white checkered play mat, toy blocks scattered around, low-angle close-up"
+        }
+      ]
+    },
+    "c3_ballroom": {
+      "axis": "C: colour-only edits",
+      "prompt": "A woman in a yellow ballgown dancing in a grand ballroom, a red velvet armchair in the corner, a crystal chandelier above, slow orbit",
+      "chunks": "a yellow ballgown",
+      "turns": [
+        {
+          "object": "a yellow ballgown",
+          "target": "an emerald ballgown",
+          "prompt": "A woman in an emerald ballgown dancing in a grand ballroom, a red velvet armchair in the corner, a crystal chandelier above, slow orbit"
+        },
+        {
+          "object": "a red velvet armchair",
+          "target": "a blue velvet armchair",
+          "prompt": "A woman in an emerald ballgown dancing in a grand ballroom, a blue velvet armchair in the corner, a crystal chandelier above, slow orbit"
+        },
+        {
+          "object": "an emerald ballgown",
+          "target": "a silver ballgown",
+          "prompt": "A woman in a silver ballgown dancing in a grand ballroom, a blue velvet armchair in the corner, a crystal chandelier above, slow orbit"
+        },
+        {
+          "object": "a crystal chandelier",
+          "target": "a golden chandelier",
+          "prompt": "A woman in a silver ballgown dancing in a grand ballroom, a blue velvet armchair in the corner, a golden chandelier above, slow orbit"
+        }
+      ],
+      "_revised": "2026-11-24: object covered 70-80% of the frame in the first version (record buffer out of memory, frozen 8%); smaller object"
+    },
+    "f1_gnome": {
+      "axis": "F: shape changes (similar footprint)",
+      "prompt": "A garden gnome standing next to a red mushroom in a mossy forest, fireflies glowing, slow push-in",
+      "chunks": "A garden gnome",
+      "turns": [
+        {
+          "object": "a garden gnome",
+          "target": "a small stone frog statue",
+          "prompt": "A small stone frog statue standing next to a red mushroom in a mossy forest, fireflies glowing, slow push-in"
+        },
+        {
+          "object": "a red mushroom",
+          "target": "a tiny wooden house",
+          "prompt": "A small stone frog statue standing next to a tiny wooden house in a mossy forest, fireflies glowing, slow push-in"
+        },
+        {
+          "object": "a small stone frog statue",
+          "target": "a small knight figurine",
+          "prompt": "A small knight figurine standing next to a tiny wooden house in a mossy forest, fireflies glowing, slow push-in"
+        },
+        {
+          "object": "a tiny wooden house",
+          "target": "a tiny teapot house",
+          "prompt": "A small knight figurine standing next to a tiny teapot house in a mossy forest, fireflies glowing, slow push-in"
+        }
+      ]
+    },
+    "f2_counter": {
+      "axis": "F: shape changes (similar footprint)",
+      "prompt": "A rubber duck sitting next to a teacup and a pineapple on a kitchen counter, sunny morning, static close-up",
+      "chunks": "A rubber duck",
+      "turns": [
+        {
+          "object": "a rubber duck",
+          "target": "a small porcelain cat",
+          "prompt": "A small porcelain cat sitting next to a teacup and a pineapple on a kitchen counter, sunny morning, static close-up"
+        },
+        {
+          "object": "a teacup",
+          "target": "a snow globe",
+          "prompt": "A small porcelain cat sitting next to a snow globe and a pineapple on a kitchen counter, sunny morning, static close-up"
+        },
+        {
+          "object": "a pineapple",
+          "target": "a watermelon",
+          "prompt": "A small porcelain cat sitting next to a snow globe and a watermelon on a kitchen counter, sunny morning, static close-up"
+        },
+        {
+          "object": "a small porcelain cat",
+          "target": "a small cactus in a pot",
+          "prompt": "A small cactus in a pot sitting next to a snow globe and a watermelon on a kitchen counter, sunny morning, static close-up"
+        }
+      ]
+    },
+    "f3_rooftop": {
+      "axis": "F: shape changes (similar footprint)",
+      "prompt": "A cat sleeping on a brick chimney on a rooftop under a full moon, an old weather vane beside it, night, wide shot",
+      "chunks": "A cat",
+      "turns": [
+        {
+          "object": "a cat",
+          "target": "a raccoon",
+          "prompt": "A raccoon sleeping on a brick chimney on a rooftop under a full moon, an old weather vane beside it, night, wide shot"
+        },
+        {
+          "object": "an old weather vane",
+          "target": "an old satellite dish",
+          "prompt": "A raccoon sleeping on a brick chimney on a rooftop under a full moon, an old satellite dish beside it, night, wide shot"
+        },
+        {
+          "object": "a brick chimney",
+          "target": "a rooftop water tank",
+          "prompt": "A raccoon sleeping on a rooftop water tank on a rooftop under a full moon, an old satellite dish beside it, night, wide shot"
+        },
+        {
+          "object": "a raccoon",
+          "target": "an owl",
+          "prompt": "An owl sleeping on a rooftop water tank on a rooftop under a full moon, an old satellite dish beside it, night, wide shot"
+        }
+      ]
+    },
+    "z1_lighthouse": {
+      "axis": "Z: small and large objects alternating",
+      "prompt": "A small seagull perched on a big red-and-white lighthouse on a rocky island, stormy waves, slow orbit",
+      "chunks": "A small seagull",
+      "turns": [
+        {
+          "object": "a small seagull",
+          "target": "a small parrot",
+          "prompt": "A small parrot perched on a big red-and-white lighthouse on a rocky island, stormy waves, slow orbit"
+        },
+        {
+          "object": "a big red-and-white lighthouse",
+          "target": "a big stone castle tower",
+          "prompt": "A small parrot perched on a big stone castle tower on a rocky island, stormy waves, slow orbit"
+        },
+        {
+          "object": "a small parrot",
+          "target": "a small black crow",
+          "prompt": "A small black crow perched on a big stone castle tower on a rocky island, stormy waves, slow orbit"
+        },
+        {
+          "object": "a rocky island",
+          "target": "a glacier island",
+          "prompt": "A small black crow perched on a big stone castle tower on a glacier island, stormy waves, slow orbit"
+        }
+      ]
+    },
+    "z2_circus": {
+      "axis": "Z: small and large objects alternating",
+      "prompt": "A tiny mouse holding a cookie in front of a giant elephant in a circus tent, spotlights, static shot",
+      "chunks": "A tiny mouse",
+      "turns": [
+        {
+          "object": "a tiny mouse",
+          "target": "a tiny hamster",
+          "prompt": "A tiny hamster holding a cookie in front of a giant elephant in a circus tent, spotlights, static shot"
+        },
+        {
+          "object": "a giant elephant",
+          "target": "a giant hippo",
+          "prompt": "A tiny hamster holding a cookie in front of a giant hippo in a circus tent, spotlights, static shot"
+        },
+        {
+          "object": "a cookie",
+          "target": "a strawberry",
+          "prompt": "A tiny hamster holding a strawberry in front of a giant hippo in a circus tent, spotlights, static shot"
+        },
+        {
+          "object": "a giant hippo",
+          "target": "a giant purple hippo",
+          "prompt": "A tiny hamster holding a strawberry in front of a giant purple hippo in a circus tent, spotlights, static shot"
+        }
+      ]
+    },
+    "z3_train": {
+      "axis": "Z: small and large objects alternating",
+      "prompt": "A small toy soldier standing on the tracks as a big steam train approaches through a snowy forest, cinematic wide shot",
+      "chunks": "A small toy soldier",
+      "turns": [
+        {
+          "object": "a small toy soldier",
+          "target": "a small snowman",
+          "prompt": "A small snowman standing on the tracks as a big steam train approaches through a snowy forest, cinematic wide shot"
+        },
+        {
+          "object": "a big steam train",
+          "target": "a big golden steam train",
+          "prompt": "A small snowman standing on the tracks as a big golden steam train approaches through a snowy forest, cinematic wide shot"
+        },
+        {
+          "object": "a small snowman",
+          "target": "a small penguin",
+          "prompt": "A small penguin standing on the tracks as a big golden steam train approaches through a snowy forest, cinematic wide shot"
+        },
+        {
+          "object": "a snowy forest",
+          "target": "an autumn forest",
+          "prompt": "A small penguin standing on the tracks as a big golden steam train approaches through an autumn forest, cinematic wide shot"
+        }
+      ]
+    }
+  }
+}
