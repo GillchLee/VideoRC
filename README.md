@@ -56,6 +56,14 @@ Limits:
 
 ## Usage
 
+Alternatively, use the named Conda environment (the scene runner uses the current Python interpreter):
+
+```bash
+conda activate videorc
+python -m pytest tests -q
+python scripts/run_scenes.py horse161 --dry_run
+```
+
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest tests -q          # CPU only, a few seconds

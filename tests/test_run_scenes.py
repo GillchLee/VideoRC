@@ -32,7 +32,7 @@ def test_build_and_mask_commands_match_queue55():
         "--record_uncond", "1", "--cache_point", "block_out", "--save_quant", "tdelta:int4_g64h,delta:int4_g64h",
         "--online_quant", "1", "--save_fp16", "0", "--min_free_gb", "60"]
     assert rs.command(*s["mask"][2:]) == [
-        "nice", "-n", "10", ".venv/bin/python", "scripts/16_auto_mask.py", "--frames", "outputs/car161/passA.npz",
+        "nice", "-n", "10", rs.PY, "scripts/16_auto_mask.py", "--frames", "outputs/car161/passA.npz",
         "--text", "a red sports car", "--grid", "41,30,52", "--out", "caches/masks/car161_gd3.pt",
         "--prompt_frames", "0,mid,last", "--device", "cpu"]
     assert s["build"][1] == "caches/car161/__all__.qpt" and s["mask"][1] == "caches/masks/car161_gd3.pt"
@@ -92,3 +92,38 @@ def test_local_env_sets_defaults_without_overriding(tmp_path, monkeypatch):
     monkeypatch.delenv("VRC_MIN_RAM_GB", raising=False); monkeypatch.setenv("VRC_GPU_EXCLUSIVE", "0")
     rs.load_local_env(str(f))
     assert os.environ["VRC_MIN_RAM_GB"] == "60" and os.environ["VRC_GPU_EXCLUSIVE"] == "0"
+
+
+def _fake_mask(path, grid, per_frame):
+    """Token mask with `per_frame` object tokens in every latent frame."""
+    import torch
+    F_, H_, W_ = grid
+    idx = torch.cat([f * H_ * W_ + torch.arange(per_frame) for f in range(F_)])
+    torch.save({"indices": idx, "grid": list(grid)}, path)
+
+
+def test_adaptive_variant_resolves_from_the_mask(tmp_path, monkeypatch):
+    cfg81 = rs.load_config(os.path.join(ROOT, "configs", "scenes_81.json"))
+    prof = cfg81["profiles"]["short81"]
+    s = {x[0]: x for x in rs.plan("a1_81", cfg81["scenes"]["a1_81"], prof, cfg81["variants"])}
+    assert s["mask"][3][-1] == "cuda" and "--frames" in s["build"][3] and s["build"][3][s["build"][3].index("--frames") + 1] == "81"
+    b = s["build"][3]; assert "--skip_pass_a" not in b and b[-2:] == ["--min_free_gb", "40"]
+    s0, s2 = s["s0"][3], s["s2"][3]
+    assert s0[s0.index("--exclude_near") + 1] == "caches/masks/a1_81_gd3.pt:2:spatial" and rs.GATE not in s0
+    assert s2[s2.index("--exclude_near") + 1] == f"caches/masks/a1_81_gd3.pt:{rs.DIL}:spatial" and rs.GATE in s2
+    monkeypatch.setattr(rs, "ROOT", str(tmp_path)); (tmp_path / "caches" / "masks").mkdir(parents=True)
+    m = "caches/masks/a1_81_gd3.pt"
+    _fake_mask(tmp_path / m, (21, 30, 52), 100)                # small object: dilate round(0.2*10)=2, gate off
+    out, info = rs.resolve(s2, m, cfg81["variants"]["s2"])
+    assert info == dict(object_tokens=100, dilate=2, gate_on=False)
+    assert out[out.index("--exclude_near") + 1].endswith(":2:spatial") and "--key_bias" not in out and rs.GATE not in out
+    _fake_mask(tmp_path / m, (21, 30, 52), 400)                # large object: dilate 4, gate on
+    out, info = rs.resolve(s2, m, cfg81["variants"]["s2"])
+    assert info == dict(object_tokens=400, dilate=4, gate_on=True)
+    assert out[out.index("--key_bias") + 1] == "2" and out[out.index("--key_bias_steps") + 1] == "0-2"
+    assert out[-2:] == ["--min_free_gb", "50"]
+    assert rs.resolve(s0, m, cfg81["variants"]["s0"]) == (s0, {})    # no placeholders: unchanged
+    s1 = s["s1"][3]                                            # s1: gate only, fixed dilate 2
+    assert s1[s1.index("--exclude_near") + 1].endswith(":2:spatial")
+    out, info = rs.resolve(s1, m, cfg81["variants"]["s1"])
+    assert info["gate_on"] and out[out.index("--key_bias") + 1] == "2" and out[out.index("--exclude_near") + 1].endswith(":2:spatial")

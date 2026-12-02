@@ -19,7 +19,7 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PY = ".venv/bin/python"
+PY = sys.executable
 
 
 def load_local_env(path=None):
@@ -38,8 +38,32 @@ def load_config(path=None):
         return json.load(f)
 
 
+DIL, GATE = "@DILATE@", "@GATED_ARGS@"      # placeholders, resolved from the object mask once it exists
+
+
+def resolve(argv, mask_path, var):
+    """Fill the object-size placeholders of a variant ("dilate": "adaptive", "gate": {...}; see vrc/adaptive.py)."""
+    if DIL not in " ".join(argv) and GATE not in argv:
+        return argv, {}
+    sys.path.insert(0, ROOT)
+    from vrc import adaptive
+    area = adaptive.object_tokens_per_frame(os.path.join(ROOT, mask_path))
+    d = adaptive.dilation(area)
+    gate = var.get("gate") or {}
+    on = bool(gate) and area >= gate["min_tokens"]
+    out = []
+    for a in argv:
+        if a == GATE:
+            out += list(gate["args"]) if on else []
+        else:
+            out.append(a.replace(DIL, str(d)))
+    return out, dict(object_tokens=round(area), dilate=d, gate_on=on)
+
+
 def plan(tag, scene, prof, variants, mask_tag="gd3", dilate=2):
-    """The commands of one scene as [(step name, output that marks it done, log, argv, uses_gpu)]."""
+    """The commands of one scene as [(step name, output that marks it done, log, argv, uses_gpu)].
+    A variant may set "dilate" (int, or "adaptive") and "gate" ({"min_tokens": n, "args": [...]}: extra args used only
+    when the object has >= n tokens per latent frame); both are resolved from the mask by resolve() at run time."""
     fs = ["--frames", str(prof["frames"]), "--steps", str(prof["steps"])]
     mask = f"caches/masks/{tag}_{mask_tag}.pt"
     steps = [(
@@ -50,16 +74,18 @@ def plan(tag, scene, prof, variants, mask_tag="gd3", dilate=2):
     ), (
         "mask", mask, f"logs/16_{tag}_{mask_tag}.log",
         ["scripts/16_auto_mask.py", "--frames", f"outputs/{tag}/passA.npz", "--text", scene["object"], "--grid", prof["grid"],
-         "--out", mask, "--prompt_frames", "0,mid,last", "--device", "cpu"], False,
+         "--out", mask, "--prompt_frames", "0,mid,last", "--device", prof.get("mask_device", "cpu")], False,
     )]
     for name, var in variants.items():
         run = f"mt_{tag}_{name}"
+        d = var.get("dilate", dilate)
+        d = DIL if d == "adaptive" else d
         steps.append((
             name, f"outputs/{run}/reuse_report.json", f"logs/04_{run}.log",
             ["scripts/04_reuse.py", *fs, "--caches", f"caches/{tag}/__all__.qpt",
-             "--exclude_near", f"{mask}:{dilate}:spatial", "--prompt", scene["edit"], "--tag", run,
-             "--ref_tag", tag, "--ref_file", "passA", "--clip", "1", *var["args"], "--quant_gpu_gb", "0",
-             "--min_free_gb", str(prof["reuse_min_free_gb"])], True,
+             "--exclude_near", f"{mask}:{d}:spatial", "--prompt", scene["edit"], "--tag", run,
+             "--ref_tag", tag, "--ref_file", "passA", "--clip", "1", *var["args"], *([GATE] if var.get("gate") else []),
+             "--quant_gpu_gb", "0", "--min_free_gb", str(prof["reuse_min_free_gb"])], True,
         ))
     return steps
 
@@ -90,8 +116,13 @@ def run_scene(tag, scene, prof, variants, dry_run=False, keep_cache=False):
     all_done = all(exists(s[1]) for s in reuse)
     if all_done:
         (print if dry_run else say)(f"# {tag}: all reuse runs exist, nothing to run")
+    mask = next(s[1] for s in steps if s[0] == "mask")
     for name, out, log, argv, gpu in ([] if all_done else steps):
         done = build_done(tag) if name == "build" else exists(out)
+        if name in variants and exists(mask):                   # object-size placeholders need the mask
+            argv, info = resolve(argv, mask, variants[name])
+            if info and not dry_run and not done:
+                say(f"{tag}/{name}: {info}")
         cmd = command(log, argv, gpu)
         if dry_run:
             print(("# done: " if done else "") + shlex.join(cmd) + ("" if gpu else f" > {log} 2>&1"))
@@ -140,6 +171,7 @@ def main(argv=None):
         p.error(f"not in the config: {', '.join(unknown)}")
     variants = {v: cfg["variants"][v] for v in a.variants.split(",")}
     load_local_env()
+    os.environ["VRC_PYTHON"] = PY
     os.environ.update(prof.get("env", {}))
     ok = True
     for tag in a.scenes:
