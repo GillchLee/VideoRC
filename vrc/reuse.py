@@ -200,6 +200,13 @@ class TurnRecorder:
             qgb = save_qcache(qpath, prompt, name, qc, qcu, self.indices, meta) / 1e9
             out.update(qpath=qpath, quant=quant, qsize_gb=qgb, quant_save_time_s=time.time() - t_q)
         self.buf = self.buf_uncond = None
+        # Release the record buffers now: the state still referenced them, and pinned ('ram') buffers stay pinned in
+        # the caching host allocator until freed explicitly (a 100+ GB pinned block left the process crawling afterwards).
+        self.state.record_buffer = self.state.record_buffer_uncond = None
+        if self.resident == "ram":
+            import gc
+            gc.collect()
+            torch._C._host_emptyCache()
         return out
 
 

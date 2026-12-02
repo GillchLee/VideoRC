@@ -70,7 +70,8 @@ def plan(tag, scene, prof, variants, mask_tag="gd3", dilate=2):
         "build", f"caches/{tag}/__all__.qpt", f"logs/03_{tag}.log",
         ["scripts/03_build_cache.py", "--tag", tag, "--prompt", scene["prompt"], "--chunks", scene["chunks"], *fs,
          "--record_uncond", "1", "--cache_point", "block_out", "--save_quant", prof["quant"], "--online_quant", "1",
-         "--save_fp16", "0", "--min_free_gb", str(prof["build_min_free_gb"])], True,
+         "--save_fp16", "0", *(["--skip_pass_a", "1"] if prof.get("skip_pass_a") else []),
+         "--min_free_gb", str(prof["build_min_free_gb"])], True,
     ), (
         "mask", mask, f"logs/16_{tag}_{mask_tag}.log",
         ["scripts/16_auto_mask.py", "--frames", f"outputs/{tag}/passA.npz", "--text", scene["object"], "--grid", prof["grid"],

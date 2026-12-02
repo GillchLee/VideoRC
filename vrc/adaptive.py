@@ -1,6 +1,6 @@
 """Object-size rules for a reuse turn, from the object's token mask (caches/masks/<tag>_<mask_tag>.pt).
 
-Chosen in experiments/stages_20261121 (RESULTS.md, stage s2):
+Chosen from the staged experiments (161 frames, 11 creative edits; see MULTITURN.md / PR notes):
   dilation  d = clip(round(0.2 * sqrt(A)), 2, 6) patches for --exclude_near
   gate      early pull-back damping (key_bias) only when A >= 300; on small objects it breaks the edit
 A = mean object tokens per latent frame, over the frames where the object is present.

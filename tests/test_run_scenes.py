@@ -107,7 +107,7 @@ def test_adaptive_variant_resolves_from_the_mask(tmp_path, monkeypatch):
     prof = cfg81["profiles"]["short81"]
     s = {x[0]: x for x in rs.plan("a1_81", cfg81["scenes"]["a1_81"], prof, cfg81["variants"])}
     assert s["mask"][3][-1] == "cuda" and "--frames" in s["build"][3] and s["build"][3][s["build"][3].index("--frames") + 1] == "81"
-    b = s["build"][3]; assert "--skip_pass_a" not in b and b[-2:] == ["--min_free_gb", "40"]
+    b = s["build"][3]; assert b[b.index("--skip_pass_a") + 1] == "1" and b[-2:] == ["--min_free_gb", "40"]
     s0, s2 = s["s0"][3], s["s2"][3]
     assert s0[s0.index("--exclude_near") + 1] == "caches/masks/a1_81_gd3.pt:2:spatial" and rs.GATE not in s0
     assert s2[s2.index("--exclude_near") + 1] == f"caches/masks/a1_81_gd3.pt:{rs.DIL}:spatial" and rs.GATE in s2

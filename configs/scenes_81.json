@@ -2,7 +2,7 @@
   "_comment": "30 prompts (6 categories x 5) at 81 frames, 2026-11-22. Variants: s0 = fixed mask + gd3 (also generates the from-scratch edit 'full'); s1 = s0 + size-gated early pull-back damping; s2 = s0 + size-gated early pull-back damping + object-size dilation (experiments/stages_20261121/RESULTS.md, vrc/adaptive.py). Object size classes A-D are a guess; analysis uses the measured size.",
   "profiles": {
     "short81": {
-      "_comment": "5.06 s at 16 fps: 81 frames, 480x832 -> latent grid 21x30x52 = 32,760 tokens (Wan2.1 default length)",
+      "_comment": "5.06 s at 16 fps: 81 frames, 480x832 -> latent grid 21x30x52 = 32,760 tokens (Wan2.1 default length); skip_pass_a: the build runs one generation (no cross-attn regions; every token is recorded anyway)",
       "frames": 81,
       "steps": 30,
       "grid": "21,30,52",
@@ -10,6 +10,7 @@
       "build_min_free_gb": 40,
       "reuse_min_free_gb": 50,
       "mask_device": "cuda",
+      "skip_pass_a": 1,
       "env": {
         "VRC_QUANT_LCHUNK": "3"
       }

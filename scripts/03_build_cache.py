@@ -4,7 +4,7 @@ pass B: regenerate (same seed) recording attn1 hidden of region tokens for all s
 """
 import os
 import time
-from _common import base_parser, setup, ROOT
+from _common import base_parser, setup, ROOT, CACHES
 
 p = base_parser("build region caches")
 p.add_argument("--xattn_blocks", default="10,15,20")
@@ -16,12 +16,16 @@ p.add_argument("--min_patches", type=int, default=64)
 p.add_argument("--chunks", default=None, help="override noun chunks, '|' separated")
 p.add_argument("--background", type=int, default=1, help="also save the complement of all chunk regions")
 p.add_argument("--skip_pass_b", type=int, default=0)
+p.add_argument("--skip_pass_a", type=int, default=0, help="1: no pass A (no cross-attn regions / PNGs / passA_xattn.pt); record every token in one generation and save its video as passA. Needs --background 1 and --save_quant (with background the union is every token anyway)")
 p.add_argument("--record_uncond", type=int, default=0, help="also record the uncond branch (per-branch cache, 2x storage)")
 p.add_argument("--save_quant", default=None, help="<cond_mode>,<uncond_mode>: also save the union quantized as caches/<tag>/__all__.qpt (built on the GPU)")
 p.add_argument("--online_quant", type=int, default=0, help="1: quantize on the GPU during pass B (needs --save_quant; no fp16 cache is written)")
 p.add_argument("--save_fp16", type=int, default=1, help="0 = skip the per-region fp16 .pt files (quantized only)")
 p.add_argument("--cache_point", default="attn1", help="attn1 (RegionCache point) | block_out (block output; frozen rows skip attn2+FFN at reuse)")
 args = p.parse_args()
+if args.skip_pass_a:
+    assert args.background and args.save_quant and not args.save_fp16 and not args.skip_pass_b, \
+        "--skip_pass_a needs --background 1, --save_quant, --save_fp16 0 and no --skip_pass_b"
 cfg, out_dir = setup(args)
 
 import torch  # noqa: E402
@@ -53,49 +57,55 @@ pe, ne = encode_prompts(pipe, args.prompt, cfg.negative)
 state = hooks.RCState(); state.do_cfg = cfg.guidance > 1.0
 hooks.install(pipe, state)
 
-# ---------------- pass A: cross-attn capture ----------------
-state.mode = "off"; state.reset_counters()
-state.xattn_blocks, state.xattn_steps = xblocks, xsteps
-latA, dtA = generate_latents(pipe, cfg, pe, ne)
-frA = decode_latents(pipe, latA)
-save_video(frA, os.path.join(out_dir, "passA.mp4"))
-print(f"[passA] {dtA:.1f}s, captured {len(state.xattn_sink)} cross-attn maps")
-
-chunks = args.chunks.split("|") if args.chunks else None
-mapping, n_valid = region.chunk_token_indices(pipe.tokenizer, args.prompt, chunks)
-print("[chunks]", mapping, "valid_text_tokens", n_valid)
 grid = cfg.grid
 N = cfg.num_tokens
-region_info = {}
-regions = {}
-for ch, toks in mapping.items():
-    region_info[ch] = {"tokens": toks, "sizes": {}}
-    for (s, b), probs in sorted(state.xattn_sink.items()):
-        sc = region.patch_scores(probs, toks)
-        idx = region.select_region(sc, args.score_ratio, args.min_patches)
-        region_info[ch]["sizes"][f"step{s}_block{b}"] = [int(idx.numel()), round(100 * idx.numel() / N, 2)]
-        m3 = region.indices_to_mask3d(idx, grid)
-        pm = region.mask3d_to_pixel(m3, cfg.num_frames, cfg.height, cfg.width)
-        safe = ch.replace(" ", "_")
-        region.overlay_strip(frA, pm, os.path.join(out_dir, f"mask_{safe}_s{s}_b{b}.png"))
-        if (s, b) == (rstep, args.region_block):
-            regions[ch] = idx
-            # per-latent-frame coverage (how consistent the region is across time)
-            region_info[ch]["frame_coverage_pct"] = [round(100 * float(m3[f].float().mean()), 1) for f in range(grid[0])]
-print("[regions]", {k: v["sizes"] for k, v in region_info.items()})
+latA = frA = None
 
-if args.background:
-    used = torch.zeros(N, dtype=torch.bool)
-    for idx in regions.values():
-        used[idx] = True
-    regions["__background__"] = (~used).nonzero(as_tuple=False).squeeze(1)
-    region_info["__background__"] = {"size": int(regions["__background__"].numel())}
+# ---------------- pass A: cross-attn capture ----------------
+if args.skip_pass_a:
+    regions = {"__all__": torch.arange(N)}
+    print("[passA] skipped: one generation records every token")
+else:
+    state.mode = "off"; state.reset_counters()
+    state.xattn_blocks, state.xattn_steps = xblocks, xsteps
+    latA, dtA = generate_latents(pipe, cfg, pe, ne)
+    frA = decode_latents(pipe, latA)
+    save_video(frA, os.path.join(out_dir, "passA.mp4"))
+    print(f"[passA] {dtA:.1f}s, captured {len(state.xattn_sink)} cross-attn maps")
 
-torch.save({"xattn": state.xattn_sink, "mapping": mapping, "regions": regions, "cfg": cfg.to_dict(),
-            "prompt": args.prompt}, os.path.join(out_dir, "passA_xattn.pt"))
-save_json({"prompt": args.prompt, "cfg": cfg.to_dict(), "mapping": mapping, "region_info": region_info,
-           "region_source": {"block": args.region_block, "step": rstep}}, os.path.join(out_dir, "regions.json"))
-state.xattn_sink = {}; state.xattn_blocks = set(); state.xattn_steps = set()
+    chunks = args.chunks.split("|") if args.chunks else None
+    mapping, n_valid = region.chunk_token_indices(pipe.tokenizer, args.prompt, chunks)
+    print("[chunks]", mapping, "valid_text_tokens", n_valid)
+    region_info = {}
+    regions = {}
+    for ch, toks in mapping.items():
+        region_info[ch] = {"tokens": toks, "sizes": {}}
+        for (s, b), probs in sorted(state.xattn_sink.items()):
+            sc = region.patch_scores(probs, toks)
+            idx = region.select_region(sc, args.score_ratio, args.min_patches)
+            region_info[ch]["sizes"][f"step{s}_block{b}"] = [int(idx.numel()), round(100 * idx.numel() / N, 2)]
+            m3 = region.indices_to_mask3d(idx, grid)
+            pm = region.mask3d_to_pixel(m3, cfg.num_frames, cfg.height, cfg.width)
+            safe = ch.replace(" ", "_")
+            region.overlay_strip(frA, pm, os.path.join(out_dir, f"mask_{safe}_s{s}_b{b}.png"))
+            if (s, b) == (rstep, args.region_block):
+                regions[ch] = idx
+                # per-latent-frame coverage (how consistent the region is across time)
+                region_info[ch]["frame_coverage_pct"] = [round(100 * float(m3[f].float().mean()), 1) for f in range(grid[0])]
+    print("[regions]", {k: v["sizes"] for k, v in region_info.items()})
+
+    if args.background:
+        used = torch.zeros(N, dtype=torch.bool)
+        for idx in regions.values():
+            used[idx] = True
+        regions["__background__"] = (~used).nonzero(as_tuple=False).squeeze(1)
+        region_info["__background__"] = {"size": int(regions["__background__"].numel())}
+
+    torch.save({"xattn": state.xattn_sink, "mapping": mapping, "regions": regions, "cfg": cfg.to_dict(),
+                "prompt": args.prompt}, os.path.join(out_dir, "passA_xattn.pt"))
+    save_json({"prompt": args.prompt, "cfg": cfg.to_dict(), "mapping": mapping, "region_info": region_info,
+               "region_source": {"block": args.region_block, "step": rstep}}, os.path.join(out_dir, "regions.json"))
+    state.xattn_sink = {}; state.xattn_blocks = set(); state.xattn_steps = set()
 if args.skip_pass_b:
     raise SystemExit(0)
 
@@ -103,7 +113,7 @@ if args.skip_pass_b:
 union = torch.unique(torch.cat(list(regions.values())))
 L = len(pipe.transformer.blocks)
 C = pipe.transformer.config.num_attention_heads * pipe.transformer.config.attention_head_dim
-cache_dir = os.path.join(ROOT, "caches", args.tag)
+cache_dir = os.path.join(CACHES, args.tag)
 buf_path = os.path.join(cache_dir, "_union_buffer.bin")
 state.mode = "record"; state.reset_counters(); state.cache_point = args.cache_point
 state.record_indices = union.to("cuda")
@@ -134,8 +144,10 @@ state.check_calls(T, state.do_cfg, cfg.cfg_step_set())
 if state.on_step is not None:
     state.on_step.finish(); state.on_step = None
 frB = decode_latents(pipe, latB)
-same = dict(psnr_A_vs_B=psnr(frA, frB), lat_max_abs=float((latA.float() - latB.float()).abs().max()),
-            gen_time_s=dtB, peak_vram_gb=vram_peak_gb(), union_tokens=int(union.numel()), sink_entries=len(state.sink))
+if args.skip_pass_a:
+    save_video(frB, os.path.join(out_dir, "passA.mp4"))      # the source video (and passA.npz) come from this one pass
+same = dict(**({} if args.skip_pass_a else dict(psnr_A_vs_B=psnr(frA, frB), lat_max_abs=float((latA.float() - latB.float()).abs().max()))),
+            skip_pass_a=bool(args.skip_pass_a), gen_time_s=dtB, peak_vram_gb=vram_peak_gb(), union_tokens=int(union.numel()), sink_entries=len(state.sink))
 print("[passB]", same)
 
 pos = {int(t): i for i, t in enumerate(union.tolist())}
