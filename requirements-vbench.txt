@@ -1,0 +1,39 @@
+# VBench (v1) evaluation environment — separate from the main env (requirements.txt), which needs
+# torch 2.11 / transformers 5.22 / numpy 2.x. VBench pins transformers==4.33.2 and numpy<2.
+# Install (see VBENCH.md):
+#   conda create -p <envs>/vbench python=3.10 -y
+#   <envs>/vbench/bin/pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+#   <envs>/vbench/bin/pip install -r requirements-vbench.txt
+#   git clone https://github.com/Vchitect/VBench.git <ext>/VBench && git -C <ext>/VBench checkout fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490
+#   echo <ext>/VBench > <envs>/vbench/lib/python3.10/site-packages/vbench_src.pth
+# Exact installed versions: requirements-vbench.lock.txt
+# torch: cu128 because the RTX PRO 6000 Blackwell (sm_120) needs CUDA >= 12.8. VBench's setup.py refuses CUDA
+# other than 11.6/11.7/11.8/12.1, so `pip install vbench` fails; the source tree is put on sys.path instead.
+# From VBench@fd18b3d requirements.txt, minus detectron2 (only object_class / multiple_objects / color /
+# spatial_relationship use it, and those are not run).
+setuptools<81          # openai-clip imports pkg_resources (removed in setuptools 81)
+Pillow
+numpy<2.0.0
+matplotlib
+timm>=0.9,<=1.0.12
+wheel
+cython
+tensorboard
+scipy
+opencv-python
+scikit-learn
+scikit-image
+openai-clip
+decord
+requests
+pyyaml
+easydict
+pyiqa
+lvis
+fairscale>=0.4.4
+fvcore
+urllib3
+boto3
+omegaconf
+transformers==4.33.2
+pycocoevalcap

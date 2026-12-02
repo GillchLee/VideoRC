@@ -1,0 +1,109 @@
+{
+  "_comment": "Creative scenes (2026-11-19, user request). Same profiles/variants as configs/scenes.json. chunks of cake161/snowman161/piano161/drums161/sky161 were truncated in the request and reconstructed from the prompt's noun phrases (see VBENCH_LOG.md). edit2 (chameleon161): a second edit of the same source, run from the same cache as tag mt_chameleon161e2_<variant> (not chained on edit 1).",
+  "profiles": {
+    "long161": {
+      "_comment": "10.06 s at 16 fps: 161 frames, 480x832 -> latent grid 41x30x52 = 63,960 tokens",
+      "frames": 161,
+      "steps": 30,
+      "grid": "41,30,52",
+      "quant": "tdelta:int4_g64h,delta:int4_g64h",
+      "build_min_free_gb": 60,
+      "reuse_min_free_gb": 70,
+      "env": {
+        "VRC_QUANT_LCHUNK": "3"
+      }
+    }
+  },
+  "variants": {
+    "gd3": {
+      "_comment": "base reuse + from-scratch reference",
+      "args": [
+        "--time_full",
+        "1"
+      ]
+    },
+    "kb2e": {
+      "_comment": "+ key bias 2 on early steps",
+      "args": [
+        "--time_full",
+        "0",
+        "--key_bias",
+        "2",
+        "--key_bias_steps",
+        "0-5"
+      ]
+    },
+    "mag": {
+      "_comment": "+ MagCache step skipping",
+      "args": [
+        "--time_full",
+        "0",
+        "--magcache",
+        "0.06"
+      ]
+    }
+  },
+  "scenes": {
+    "moon161": {
+      "prompt": "An astronaut riding a horse across the surface of the moon, Earth rising on the horizon, slow side tracking shot",
+      "chunks": "An astronaut|a horse|the surface|the moon|Earth|the horizon",
+      "edit": "An astronaut riding a camel across the surface of the moon, Earth rising on the horizon, slow side tracking shot",
+      "object": "a horse"
+    },
+    "duck161": {
+      "prompt": "A giant yellow rubber duck floating down a flooded city street, people watching from balconies, aerial drone shot",
+      "chunks": "A giant yellow rubber duck|a flooded city street|people|balconies",
+      "edit": "A giant pink flamingo float drifting down a flooded city street, people watching from balconies, aerial drone shot",
+      "object": "a yellow rubber duck"
+    },
+    "hamster161": {
+      "prompt": "A tiny hamster driving a red toy car across a kitchen floor, crumbs scattered, low-angle tracking shot",
+      "chunks": "A tiny hamster|a red toy car|a kitchen floor|crumbs",
+      "edit": "A tiny hamster driving a green toy tank across a kitchen floor, crumbs scattered, low-angle tracking shot",
+      "object": "a red toy car"
+    },
+    "chameleon161": {
+      "prompt": "A green chameleon slowly crawling along a mossy tree branch in a rainforest, macro shot",
+      "chunks": "A green chameleon|a mossy tree branch|a rainforest",
+      "edit": "A bright blue chameleon slowly crawling along a mossy tree branch in a rainforest, macro shot",
+      "edit2": "A rainbow-striped chameleon slowly crawling along a mossy tree branch in a rainforest, macro shot",
+      "object": "a green chameleon"
+    },
+    "dragon161": {
+      "prompt": "A red dragon flying over a medieval castle, smoke rising from the towers, cinematic drone shot",
+      "chunks": "A red dragon|a medieval castle|smoke|the towers",
+      "edit": "An ice-blue crystal dragon flying over a medieval castle, smoke rising from the towers, cinematic drone shot",
+      "object": "a red dragon"
+    },
+    "cake161": {
+      "prompt": "A birthday cake with lit candles on a party table, children clapping around it, handheld camera",
+      "chunks": "A birthday cake|lit candles|a party table|children",
+      "edit": "A giant cheeseburger with lit candles on a party table, children clapping around it, handheld camera",
+      "object": "a birthday cake"
+    },
+    "snowman161": {
+      "prompt": "A snowman dancing in a town square during a winter festival, confetti falling, crowd cheering",
+      "chunks": "A snowman|a town square|a winter festival|confetti|crowd",
+      "edit": "A gingerbread man dancing in a town square during a winter festival, confetti falling, crowd cheering",
+      "object": "a snowman"
+    },
+    "piano161": {
+      "prompt": "A cat playing a grand piano on a concert stage, single spotlight, audience in the dark, slow push-in shot",
+      "chunks": "A cat|a grand piano|a concert stage|single spotlight|audience",
+      "edit": "A raccoon playing a grand piano on a concert stage, single spotlight, audience in the dark, slow push-in shot",
+      "object": "a cat"
+    },
+    "drums161": {
+      "prompt": "A golden retriever wearing sunglasses playing drums on a rooftop at sunset, city skyline behind, orbiting camera",
+      "chunks": "A golden retriever|sunglasses|drums|a rooftop|sunset|city skyline",
+      "edit": "A panda wearing sunglasses playing drums on a rooftop at sunset, city skyline behind, orbiting camera",
+      "object": "a golden retriever"
+    },
+    "sky161": {
+      "prompt": "A wooden pirate ship sailing through golden clouds in the sky at sunset, epic wide shot",
+      "chunks": "A wooden pirate ship|golden clouds|the sky|sunset",
+      "edit": "A giant blue whale swimming through golden clouds in the sky at sunset, epic wide shot",
+      "object": "a wooden pirate ship"
+    }
+  }
+}

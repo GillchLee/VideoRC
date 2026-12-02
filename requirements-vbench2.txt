@@ -1,0 +1,51 @@
+# VBench-2.0 evaluation environment (subset) — separate from the main env and from the VBench (v1) env.
+# Install (see VBENCH.md):
+#   conda create -p <envs>/vbench2 -c conda-forge --override-channels python=3.10 ffmpeg=4 -y
+#   <envs>/vbench2/bin/pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+#   <envs>/vbench2/bin/pip install -r requirements-vbench2.txt
+#   <envs>/vbench2/bin/pip install retinaface_pytorch==0.0.8 --no-deps        (as in the official README)
+#   VBench-2.0 code: <ext>/VBench/VBench-2.0 of the VBench clone at fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490;
+#   scripts/21_vbench.py puts it on sys.path and runs from that folder (it resolves vbench2/third_party/... from the cwd).
+# Official: python 3.10, torch 2.5.1 + cu118, flash-attn, mmcv 2.2.0 ... (VBench-2.0/requirement.txt, README).
+# Changed: torch 2.7.1 + cu128, because the RTX PRO 6000 Blackwell (sm_120) has no cu118 kernels.
+# Subset: only what Multi-View_Consistency and Human_Identity import (CoTracker via torch.hub, RAFT and
+# Dense_match vendored, RetinaFace + ArcFace). Versions pinned as in VBench-2.0/requirement.txt.
+setuptools<81
+numpy==1.26.3
+opencv-python==4.10.0.84
+decord==0.6.0
+scenedetect==0.6.5.2
+gdown==5.2.0
+einops==0.8.0
+easydict==1.13
+imageio==2.37.0
+imageio-ffmpeg==0.6.0
+scipy==1.15.0
+matplotlib==3.10.0
+pillow==10.2.0
+PyYAML==6.0.2
+tqdm==4.67.1
+albumentations==1.4.19
+huggingface-hub==0.30.0
+
+# ---- stage 2: Human_Clothes (LLaVA-Video-7B-Qwen2). Pins from VBench-2.0/requirement.txt. Install after the above:
+#   <envs>/vbench2/bin/pip install --no-deps "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3%2Bcu12torch2.7cxx11abiTRUE-cp310-cp310-linux_x86_64.whl"
+#       (PyPI flash-attn is a source package that needs nvcc; official wheel for torch 2.7 / cxx11 ABI; checked on sm_120)
+#   <envs>/vbench2/bin/pip install transformers==4.51.0 tokenizers==0.21.1 accelerate==1.2.1 safetensors==0.5.2 \
+#       sentencepiece==0.2.0 timm==0.4.12 peft==0.14.0 av==14.0.1 einops-exts==0.0.4
+#   <envs>/vbench2/bin/pip install --no-deps "git+https://github.com/LLaVA-VL/LLaVA-NeXT@79ef45a6d8b89b92d7a8525f077c3a3a9894a87d"
+# ---- stage 3: Human_Anatomy (YOLO-World + mmdet; needs mmcv with compiled CUDA ops for sm_120):
+#   conda create -p <envs>/cuda128 -c conda-forge --override-channels cuda-nvcc=12.8 cuda-cudart-dev=12.8 \
+#       cuda-libraries-dev=12.8 cuda-nvrtc-dev=12.8 cuda-nvtx-dev=12.8 -y          (CUDA toolkit only for the build)
+#   <envs>/vbench2/bin/pip install mmengine==0.10.5
+#   C=<envs>/cuda128; env CUDA_HOME=$C PATH=$C/bin:<envs>/vbench2/bin:$PATH CPATH=$C/targets/x86_64-linux/include \
+#       LIBRARY_PATH=$C/targets/x86_64-linux/lib:$C/lib TORCH_CUDA_ARCH_LIST=12.0 MMCV_WITH_OPS=1 FORCE_CUDA=1 MAX_JOBS=16 \
+#       <envs>/vbench2/bin/pip install mmcv==2.2.0 --no-build-isolation --no-deps --no-cache-dir      (~30 min, gcc 11.4)
+#   <envs>/vbench2/bin/pip freeze | grep -vE "^(-e|.*@ )" > constraints.txt
+#   <envs>/vbench2/bin/pip install -c constraints.txt mmdet==3.0.0 mmyolo==0.6.0 yacs==0.1.8 lvis==0.5.3
+#   <envs>/vbench2/bin/pip install --no-deps "git+https://github.com/AILab-CVC/YOLO-World.git@4826695a84ce370dad7fe4cb555a6c7162f3751d"
+#   README known error: set mmcv_maximum_version = '2.3.0' in site-packages/mmdet/__init__.py and mmyolo/__init__.py
+#   Local patch of the VBench clone (hard-coded author path): in
+#   VBench-2.0/vbench2/third_party/YOLO-World/yolo_world_v2_xl_vlpan_bn_2e-3_100e_4x8gpus_obj365v1_goldg_train_lvis_minival.py
+#   text_model_name = '/mnt/petrelfs/zhengdian/code/ckpt/clip-vit-base-patch32'  ->  'openai/clip-vit-base-patch32'
+# Exact installed versions: requirements-vbench2.lock.txt
